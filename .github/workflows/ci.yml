@@ -1,0 +1,78 @@
+name: Continuous Integration & Automated Tests
+
+on:
+  push:
+    branches: [ "main", "master", "develop" ]
+  pull_request:
+    branches: [ "main", "master", "develop" ]
+
+jobs:
+  backend-tests:
+    name: Laravel 12 Feature & Unit Tests (PHP 8.4)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharmacy-backend
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP Environment
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, bcmath
+          coverage: none
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --strict
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v4
+        with:
+          path: pharmacy-backend/vendor
+          key: ${{ runner.os }}-php-${{ hashFiles('pharmacy-backend/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php-
+
+      - name: Install Dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Copy Environment Configuration
+        run: php -r "file_exists('.env') || copy('.env.example', '.env');"
+
+      - name: Generate Application Encryption Key
+        run: php artisan key:generate
+
+      - name: Run Migrations and Seed Test Fixtures
+        run: php artisan migrate --force
+
+      - name: Execute Automated Test Suite (Feature & Unit)
+        run: php artisan test --colors=always
+
+  frontend-checks:
+    name: React 19 Typecheck, Unit Tests & Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: Run TypeScript Typecheck
+        run: npm run lint
+
+      - name: Run Domain Logic Unit Tests
+        run: npx tsx --test src/utils/pharmacyLogic.test.ts
+
+      - name: Build Production Bundle
+        run: npm run build

@@ -1,0 +1,508 @@
+{
+	"info": {
+		"_postman_id": "shafaplus-pharmacy-backend-v1",
+		"name": "ShafaPlus Pharmacy & Telehealth API (v1)",
+		"description": "Production-grade RESTful API collection for ShafaPlus Online Pharmacy & Clinical Telehealth Platform. Includes Sanctum Auth, Pharmacist License Verification, Multi-Step Prescriptions, Concurrency-Locked Consultations, Private Rx Uploads, Backups, and Drug Interaction Screening.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://127.0.0.1:8000/api/v1",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "01. Authentication & Security",
+			"item": [
+				{
+					"name": "Demo Switch - Patient",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.data && jsonData.data.token) {",
+									"    pm.collectionVariables.set('token', jsonData.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/demo-switch/patient",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "demo-switch", "patient"]
+						},
+						"description": "Issue an instant Sanctum token for the Demo Patient (local/non-production only)."
+					}
+				},
+				{
+					"name": "Demo Switch - Pharmacist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.data && jsonData.data.token) {",
+									"    pm.collectionVariables.set('token', jsonData.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/demo-switch/pharmacist",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "demo-switch", "pharmacist"]
+						},
+						"description": "Issue an instant Sanctum token for the verified Demo Pharmacist."
+					}
+				},
+				{
+					"name": "Register New Patient",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Jordan Taylor\",\n    \"email\": \"jordan@example.com\",\n    \"role\": \"patient\",\n    \"national_id\": \"0099112233\",\n    \"phone_number\": \"+14155550188\",\n    \"insurance_type\": \"ppo\",\n    \"password\": \"Password123!\",\n    \"password_confirmation\": \"Password123!\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "Standard Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.data && jsonData.data.token) {",
+									"    pm.collectionVariables.set('token', jsonData.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"patient@shafaplus.ir\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Forgot Password",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"patient@shafaplus.ir\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/forgot-password",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "forgot-password"]
+						}
+					}
+				},
+				{
+					"name": "Get Authenticated Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "me"]
+						}
+					}
+				},
+				{
+					"name": "Logout Current Session",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/logout",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "logout"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "02. Store & Drug Interactions Engine",
+			"item": [
+				{
+					"name": "List Filterable & Cached Drugs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/drugs?search=&category=Cardiovascular&is_otc=&page=1&per_page=15",
+							"host": ["{{baseUrl}}"],
+							"path": ["drugs"],
+							"query": [
+								{"key": "search", "value": ""},
+								{"key": "category", "value": "Cardiovascular"},
+								{"key": "is_otc", "value": ""},
+								{"key": "page", "value": "1"},
+								{"key": "per_page", "value": "15"}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Drug Categories",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/drugs/categories",
+							"host": ["{{baseUrl}}"],
+							"path": ["drugs", "categories"]
+						}
+					}
+				},
+				{
+					"name": "Get Single Drug Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/drugs/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["drugs", "1"]
+						}
+					}
+				},
+				{
+					"name": "Check Drug Interactions",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"drug_ids\": [1, 2]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/cart/check-interactions",
+							"host": ["{{baseUrl}}"],
+							"path": ["cart", "check-interactions"]
+						},
+						"description": "Screens Drug 1 (Warfarin) and Drug 2 (Aspirin) to detect high-risk bleeding alerts."
+					}
+				}
+			]
+		},
+		{
+			"name": "03. Multi-Step Prescription Workflow",
+			"item": [
+				{
+					"name": "Step 1: Patient Submits Prescription",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"national_id\": \"0012345678\",\n    \"insurance_type\": \"ppo\",\n    \"notes\": \"Please prioritize bioequivalent generics if backordered.\",\n    \"items\": [\n        {\n            \"drug_id\": 3,\n            \"quantity\": 2,\n            \"instructions\": \"Take 1 capsule every 8 hours with food\"\n        },\n        {\n            \"drug_id\": 5,\n            \"quantity\": 1,\n            \"instructions\": \"Take 1 capsule every morning before breakfast\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/prescriptions",
+							"host": ["{{baseUrl}}"],
+							"path": ["prescriptions"]
+						}
+					}
+				},
+				{
+					"name": "Upload Private Prescription Scan",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/prescriptions/upload-image",
+							"host": ["{{baseUrl}}"],
+							"path": ["prescriptions", "upload-image"]
+						}
+					}
+				},
+				{
+					"name": "Patient Prescription List",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/prescriptions",
+							"host": ["{{baseUrl}}"],
+							"path": ["prescriptions"]
+						}
+					}
+				},
+				{
+					"name": "Pharmacist Review Queue",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/pharmacist/prescriptions",
+							"host": ["{{baseUrl}}"],
+							"path": ["pharmacist", "prescriptions"]
+						},
+						"description": "Requires Verified Pharmacist or Admin token."
+					}
+				},
+				{
+					"name": "Step 2: Pharmacist Reviews & Suggests Substitution",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"items\": [\n        {\n            \"prescription_item_id\": 1,\n            \"is_available\": false,\n            \"suggested_alternative_drug_id\": 13,\n            \"pharmacist_note\": \"Original item on backorder; FDA bioequivalent Clarithromycin 500mg recommended.\"\n        },\n        {\n            \"prescription_item_id\": 2,\n            \"is_available\": true,\n            \"pharmacist_note\": \"In stock and verified.\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/pharmacist/prescriptions/1/review",
+							"host": ["{{baseUrl}}"],
+							"path": ["pharmacist", "prescriptions", "1", "review"]
+						}
+					}
+				},
+				{
+					"name": "Step 3: Patient Approves Suggested Substitutions",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"decisions\": [\n        {\n            \"prescription_item_id\": 1,\n            \"accepted\": true\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/prescriptions/1/resolve-alternatives",
+							"host": ["{{baseUrl}}"],
+							"path": ["prescriptions", "1", "resolve-alternatives"]
+						}
+					}
+				},
+				{
+					"name": "Step 4: Atomic Checkout & Inventory Deduction",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"shipping_address\": \"742 Market Street, Suite 400, San Francisco, CA 94102\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/prescriptions/3/checkout",
+							"host": ["{{baseUrl}}"],
+							"path": ["prescriptions", "3", "checkout"]
+						},
+						"description": "Atomically locks prescription and inventory, deducts stock, transitions to paid_and_processing."
+					}
+				}
+			]
+		},
+		{
+			"name": "04. Conflict-Free Consultation Booking",
+			"item": [
+				{
+					"name": "List Consultation Slots",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/consultations/slots",
+							"host": ["{{baseUrl}}"],
+							"path": ["consultations", "slots"]
+						},
+						"description": "Returns dynamic effective status, treating expired locks as available."
+					}
+				},
+				{
+					"name": "Acquire 5-Minute Pessimistic Hold",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/consultations/slots/1/hold",
+							"host": ["{{baseUrl}}"],
+							"path": ["consultations", "slots", "1", "hold"]
+						},
+						"description": "Pessimistically locks slot for 5 minutes. Returns 409 Conflict if held by another user."
+					}
+				},
+				{
+					"name": "Confirm Consultation Booking",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"topic\": \"Warfarin and OTC supplement interaction check\",\n    \"notes\": \"History of valve replacement surgery.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/consultations/slots/1/confirm",
+							"host": ["{{baseUrl}}"],
+							"path": ["consultations", "slots", "1", "confirm"]
+						}
+					}
+				},
+				{
+					"name": "My Booked Consultations",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/consultations/my",
+							"host": ["{{baseUrl}}"],
+							"path": ["consultations", "my"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "05. Admin Verification & Backups",
+			"item": [
+				{
+					"name": "List Pending Pharmacists",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/admin/pharmacists/pending",
+							"host": ["{{baseUrl}}"],
+							"path": ["admin", "pharmacists", "pending"]
+						}
+					}
+				},
+				{
+					"name": "Trigger Encrypted-Ready Backup",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/admin/backups/run",
+							"host": ["{{baseUrl}}"],
+							"path": ["admin", "backups", "run"]
+						}
+					}
+				}
+			]
+		}
+	]
+}
