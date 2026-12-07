@@ -4,10 +4,27 @@
 [![PHP Version](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat&logo=php&logoColor=white)](https://www.php.net/)
 [![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel&logoColor=white)](https://laravel.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat)](LICENSE)
 
 An enterprise-grade full-stack healthcare platform combining a **React 19 + TypeScript + Tailwind CSS** clinical frontend with an **OWASP-hardened Laravel 12 REST API** backend.
 
 Built to solve real-world healthcare engineering challenges: **deterministic prescription state machines**, **database pessimistic concurrency locking (`lockForUpdate()`)**, **real-time drug-drug interaction screening (DDIE)**, **role-isolated portals**, and **SHA-256 verified backups**.
+
+---
+
+## Business Value
+
+- **Eliminate Double-Booked Consultations:** Database-level pessimistic slot holds prevent concurrent patients from booking the same clinician slot (`409 Conflict` guard).
+- **Prevent Unsafe OTC Combinations:** Pairwise drug-drug interaction screening catches contraindications against active patient prescriptions before checkout.
+- **Compliance & Role Isolation:** Pharmacists require verified admin licensing before gaining portal access, and prescription scans stay on private non-public storage.
+
+---
+
+## Screenshots
+
+| Role-Isolated Clinical Landing | Patient E-Prescription Portal | OTC Store & Interaction Engine |
+| :---: | :---: | :---: |
+| ![Landing Overview](docs/screenshots/landing-overview.png) | ![Patient Portal](docs/screenshots/patient-portal.png) | ![OTC Store & DDIE](docs/screenshots/otc-ddie-store.png) |
 
 ---
 
@@ -65,7 +82,14 @@ App URL: `http://localhost:3000`
 cd pharmacy-backend && php artisan test
 
 # Frontend domain logic unit tests & typecheck
-npx tsx --test src/utils/pharmacyLogic.test.ts
+npm test
 npm run lint
 npm run build
 ```
+
+---
+
+## Author & License
+
+**Amirhossein Alilu** — Full-Stack Software Engineer ([GitHub](https://github.com/AmirhosseinAlilu))  
+Licensed under the [MIT License](LICENSE).

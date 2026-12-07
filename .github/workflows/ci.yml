@@ -39,6 +39,9 @@ jobs:
       - name: Install Dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Audit PHP Dependencies
+        run: composer audit --no-interaction
+
       - name: Copy Environment Configuration
         run: php -r "file_exists('.env') || copy('.env.example', '.env');"
 
@@ -68,11 +71,14 @@ jobs:
       - name: Install Frontend Dependencies
         run: npm ci
 
+      - name: Audit npm Dependencies
+        run: npm audit --audit-level=high
+
       - name: Run TypeScript Typecheck
         run: npm run lint
 
       - name: Run Domain Logic Unit Tests
-        run: npx tsx --test src/utils/pharmacyLogic.test.ts
+        run: npm test
 
       - name: Build Production Bundle
         run: npm run build
